@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Card from "./components/Card";
 import PrescriptionsTab from "./PrescriptionsTab";
 import ReportsTab from "./ReportsTab";
 
@@ -20,112 +19,96 @@ interface Props {
   user: User;
 }
 
-type Tab = "OVERVIEW" | "PRESCRIPTIONS" | "REPORTS";
+type Tab = "OVERVIEW" | "PRESCRIPTIONS" | "REPORTS" | "AI";
 
 export default function PatientDetails({ patient, user }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>("OVERVIEW");
 
-  // Overview state
-  const [name, setName] = useState(patient.name);
-  const [age, setAge] = useState(patient.age);
-  const [gender, setGender] = useState(patient.gender);
+  // AI Summary state
+  const [loadingAI, setLoadingAI] = useState(false);
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
 
-  const canEditOverview = user.role === "ADMIN";
+  const generateSummary = () => {
+    setLoadingAI(true);
+    setAiSummary(null);
 
-  const saveProfile = () => {
-    fetch(`http://localhost:8000/patients/${patient.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, age, gender })
-    }).then(() => {
-      alert("Patient profile updated successfully");
-    });
+    // 🔮 TEMP: simulate AI call (replace later with real API)
+    setTimeout(() => {
+      setAiSummary(
+        `Patient ${patient.name}, ${patient.age} years old (${patient.gender}).
+
+Recent medical activity includes prescriptions and reports recorded in the system.
+No critical alerts detected.
+
+Recommended: Continue current treatment and schedule follow-up if symptoms persist.`
+      );
+      setLoadingAI(false);
+    }, 1500);
   };
 
   return (
-    <Card>
+    <div className="card" style={{ marginTop: "30px" }}>
       <h2>Patient Profile</h2>
 
-      {/* ---------- TABS ---------- */}
-      <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
-        <TabButton
-          label="Overview"
-          active={activeTab === "OVERVIEW"}
-          onClick={() => setActiveTab("OVERVIEW")}
-        />
-        <TabButton
-          label="Prescriptions"
-          active={activeTab === "PRESCRIPTIONS"}
-          onClick={() => setActiveTab("PRESCRIPTIONS")}
-        />
-        <TabButton
-          label="Reports"
-          active={activeTab === "REPORTS"}
-          onClick={() => setActiveTab("REPORTS")}
-        />
+      {/* TABS */}
+      <div className="tabs">
+        <TabButton label="Overview" active={activeTab === "OVERVIEW"} onClick={() => setActiveTab("OVERVIEW")} />
+        <TabButton label="Prescriptions" active={activeTab === "PRESCRIPTIONS"} onClick={() => setActiveTab("PRESCRIPTIONS")} />
+        <TabButton label="Reports" active={activeTab === "REPORTS"} onClick={() => setActiveTab("REPORTS")} />
+        <TabButton label="AI Summary" active={activeTab === "AI"} onClick={() => setActiveTab("AI")} />
       </div>
 
-      {/* ---------- OVERVIEW ---------- */}
+      {/* TAB CONTENT */}
       {activeTab === "OVERVIEW" && (
-        <div>
-          <h4>Basic Information</h4>
+        <div className="tab-content">
+          <p><b>Name:</b> {patient.name}</p>
+          <p><b>Age:</b> {patient.age}</p>
+          <p><b>Gender:</b> {patient.gender}</p>
 
-          <label>Name</label><br />
-          <input
-            value={name}
-            disabled={!canEditOverview}
-            onChange={e => setName(e.target.value)}
-          /><br /><br />
-
-          <label>Age</label><br />
-          <input
-            type="number"
-            value={age}
-            disabled={!canEditOverview}
-            onChange={e => setAge(Number(e.target.value))}
-          /><br /><br />
-
-          <label>Gender</label><br />
-          <input
-            value={gender}
-            disabled={!canEditOverview}
-            onChange={e => setGender(e.target.value)}
-          /><br /><br />
-
-          {canEditOverview && (
-            <button onClick={saveProfile}>
-              Save Changes (Admin only)
-            </button>
-          )}
-
-          {!canEditOverview && (
-            <p style={{ color: "var(--muted)" }}>
-              Only admin can edit patient basic details
-            </p>
+          {user.role !== "ADMIN" && (
+            <p className="muted-text">Only admin can edit patient details</p>
           )}
         </div>
       )}
 
-      {/* ---------- PRESCRIPTIONS ---------- */}
       {activeTab === "PRESCRIPTIONS" && (
-        <PrescriptionsTab
-          patientId={patient.id}
-          user={user}
-        />
+        <PrescriptionsTab patientId={patient.id} user={user} />
       )}
 
-      {/* ---------- REPORTS ---------- */}
       {activeTab === "REPORTS" && (
-        <ReportsTab
-          patientId={patient.id}
-          user={user}
-        />
+        <ReportsTab patientId={patient.id} user={user} />
       )}
-    </Card>
+
+      {/* 🧠 AI SUMMARY TAB */}
+      {activeTab === "AI" && (
+        <div className="tab-content">
+          <button
+            className="primary-btn"
+            onClick={generateSummary}
+            disabled={loadingAI}
+          >
+            {loadingAI ? "Generating Summary..." : "Generate AI Summary"}
+          </button>
+
+          {loadingAI && (
+            <p className="muted-text" style={{ marginTop: "12px" }}>
+              Analyzing patient data…
+            </p>
+          )}
+
+          {aiSummary && (
+            <div className="ai-card">
+              <h4>AI Clinical Summary</h4>
+              <pre>{aiSummary}</pre>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
-/* ---------- TAB BUTTON ---------- */
+/* TAB BUTTON */
 function TabButton({
   label,
   active,
@@ -137,15 +120,9 @@ function TabButton({
 }) {
   return (
     <button
+      className={`tab-btn ${active ? "tab-active" : ""}`}
       onClick={onClick}
-      style={{
-        padding: "8px 16px",
-        border: "1px solid var(--border)",
-        background: active ? "var(--primary)" : "var(--card)",
-        color: active ? "white" : "var(--text)",
-        cursor: "pointer",
-        borderRadius: "6px"
-      }}
+      type="button"
     >
       {label}
     </button>

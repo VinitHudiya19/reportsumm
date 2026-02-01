@@ -1,5 +1,5 @@
+
 import { useEffect, useState } from "react";
-import { Search, Filter, Plus, Eye, Pencil } from "lucide-react";
 import PatientDetails from "./PatientDetails";
 import Login from "./Login";
 import "./App.css";
@@ -9,9 +9,6 @@ interface Patient {
   name: string;
   age: number;
   gender: string;
-  blood_group?: string;
-  contact?: string;
-  last_visit?: string;
 }
 
 interface User {
@@ -25,13 +22,38 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
 
-  // 🔍 Search
+  // 🔍 Search & Filters (Doctor)
   const [search, setSearch] = useState("");
+  const [genderFilter, setGenderFilter] = useState("ALL");
+  const [minAge, setMinAge] = useState("");
+  const [maxAge, setMaxAge] = useState("");
 
-  const filteredPatients = patients.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    String(p.id).includes(search)
-  );
+  const filteredPatients = patients.filter(p => {
+    const matchesSearch =
+      p.name.toLowerCase().includes(search.toLowerCase()) ||
+      String(p.id).includes(search);
+
+    const matchesGender =
+      genderFilter === "ALL" || p.gender === genderFilter;
+
+    const matchesMinAge =
+      minAge === "" || p.age >= Number(minAge);
+
+    const matchesMaxAge =
+      maxAge === "" || p.age <= Number(maxAge);
+
+    return (
+      matchesSearch &&
+      matchesGender &&
+      matchesMinAge &&
+      matchesMaxAge
+    );
+  });
+
+  // Admin-only form state
+  const [name, setName] = useState("");
+  const [age, setAge] = useState("");
+  const [gender, setGender] = useState("Male");
 
   const loadPatients = () => {
     fetch("http://localhost:8000/patients")
@@ -51,103 +73,167 @@ function App() {
     setSelectedPatient(null);
   };
 
+  const addPatient = () => {
+    if (!name || !age) return;
+
+    fetch("http://localhost:8000/patients", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        age: Number(age),
+        gender
+      })
+    }).then(() => {
+      setName("");
+      setAge("");
+      setGender("Male");
+      loadPatients();
+    });
+  };
+
   if (!user) {
     return <Login onLogin={setUser} />;
   }
 
   return (
-    <div style={{ padding: "32px", maxWidth: "1100px", margin: "auto" }}>
-      {/* HEADER */}
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "20px" }}>
-        <h1>Doctor PMS</h1>
-        <div>
-          <strong>{user.username}</strong> ({user.role})
-          <button onClick={logout} style={{ marginLeft: "12px" }}>
-            Logout
-          </button>
-        </div>
-      </div>
+  <div className="app-container">
+    {/* HEADER */}
+    <div className="app-header">
+      <h1>Doctor PMS</h1>
 
-      {/* TOOLBAR */}
-      <div className="toolbar">
-        <div className="search-box">
-          <Search size={18} />
+      <div className="user-box">
+        <span className="username">{user.username}</span>
+        <span className="role">{user.role}</span>
+        <button className="logout-btn" onClick={logout}>
+          Logout
+        </button>
+      </div>
+    </div>
+
+    {/* ADMIN ONLY: ADD PATIENT */}
+    {user.role === "ADMIN" && (
+      <div className="card">
+        <h3>Add Patient</h3>
+
+        <div className="form-grid">
           <input
-            placeholder="Search by Name or ID..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
+            placeholder="Full Name"
+            value={name}
+            onChange={e => setName(e.target.value)}
           />
-        </div>
 
-        <div className="toolbar-actions">
-          <button className="btn-outline">
-            <Filter size={16} /> Filter
+          <input
+            type="number"
+            placeholder="Age"
+            value={age}
+            onChange={e => setAge(e.target.value)}
+          />
+
+          <select
+            value={gender}
+            onChange={e => setGender(e.target.value)}
+          >
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+
+          <button className="primary-btn" onClick={addPatient}>
+            Add Patient
           </button>
-
-          {user.role === "ADMIN" && (
-            <button className="btn-primary">
-              <Plus size={16} /> Add Patient
-            </button>
-          )}
         </div>
       </div>
+    )}
 
-      {/* TABLE */}
+    {user.role === "DOCTOR" && (
+      <p className="muted-text">
+        Only admin can add new patients
+      </p>
+    )}
+
+    {/* DOCTOR SEARCH & FILTERS */}
+    {user.role === "DOCTOR" && (
+      <div className="filter-bar">
+        <input
+          placeholder="Search by name or ID"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+
+        <select
+          value={genderFilter}
+          onChange={e => setGenderFilter(e.target.value)}
+        >
+          <option value="ALL">All Genders</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+
+        <input
+          type="number"
+          placeholder="Min Age"
+          value={minAge}
+          onChange={e => setMinAge(e.target.value)}
+        />
+
+        <input
+          type="number"
+          placeholder="Max Age"
+          value={maxAge}
+          onChange={e => setMaxAge(e.target.value)}
+        />
+      </div>
+    )}
+
+    {/* PATIENT LIST */}
+    <div className="table-card">
       {loading && <p>Loading patients...</p>}
 
-      {!loading && (
-        <div className="table-card">
-          <table className="patient-table">
-            <thead>
-              <tr>
-                <th>PATIENT ID</th>
-                <th>NAME</th>
-                <th>AGE / GENDER</th>
-                <th>BLOOD GROUP</th>
-                <th>CONTACT</th>
-                <th>LAST VISIT</th>
-                <th></th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {filteredPatients.map(p => (
-                <tr
-                  key={p.id}
-                  className={selectedPatient?.id === p.id ? "active-row" : ""}
-                  onClick={() => setSelectedPatient(p)}
-                >
-                  <td className="pid">P-{p.id}</td>
-                  <td className="name">{p.name}</td>
-                  <td>{p.age} / {p.gender}</td>
-                  <td>
-                    <span className="blood">{p.blood_group ?? "O+"}</span>
-                  </td>
-                  <td>{p.contact ?? "+91 XXXXX XXXXX"}</td>
-                  <td>{p.last_visit ?? "—"}</td>
-                  <td className="actions">
-                    {user.role === "ADMIN" && (
-                      <button className="icon-btn">
-                        <Pencil size={16} /> Edit
-                      </button>
-                    )}
-                    <button className="icon-btn">
-                      <Eye size={16} /> View
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {!loading && filteredPatients.length === 0 && (
+        <p className="muted-text">No patients found.</p>
       )}
 
-      {/* PATIENT DETAILS */}
-      {selectedPatient && (
-        <PatientDetails patient={selectedPatient} user={user} />
+      {!loading && filteredPatients.length > 0 && (
+        <table className="patient-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Age</th>
+              <th>Gender</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {filteredPatients.map(p => (
+              <tr
+                key={p.id}
+                className={
+                  selectedPatient?.id === p.id ? "row-active" : ""
+                }
+                onClick={() => setSelectedPatient(p)}
+              >
+                <td>{p.id}</td>
+                <td className="bold">{p.name}</td>
+                <td>{p.age}</td>
+                <td>{p.gender}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </div>
-  );
+    
+
+    {/* PATIENT DETAILS */}
+    {selectedPatient && (
+      <PatientDetails patient={selectedPatient} user={user} />
+    )}
+  </div>
+);
+
 }
 
 export default App;

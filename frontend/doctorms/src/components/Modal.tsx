@@ -1,40 +1,33 @@
-export default function Modal({
-  title,
-  onClose,
-  children
-}: {
+import { ReactNode, useEffect } from "react";
+
+interface Props {
   title: string;
+  children: ReactNode;
   onClose: () => void;
-  children: React.ReactNode;
-}) {
+}
+
+export default function Modal({ title, children, onClose }: Props) {
+  // Lock background scroll
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "auto";
+    };
+  }, []);
+
   return (
-    <div style={{
-      position: "fixed",
-      inset: 0,
-      background: "rgba(0,0,0,0.5)",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      zIndex: 1000
-    }}>
-      <div style={{
-        background: "var(--card)",
-        padding: "20px",
-        borderRadius: "10px",
-        width: "500px",
-        maxHeight: "90vh",
-        overflowY: "auto"
-      }}>
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: "10px"
-        }}>
+    <div className="modal-overlay">
+      <div className="modal-box">
+        <div className="modal-header">
           <h3>{title}</h3>
-          <button onClick={onClose}>✕</button>
+          <button className="modal-close" onClick={onClose}>
+            ✕
+          </button>
         </div>
 
-        {children}
+        <div className="modal-body">
+          {children}
+        </div>
       </div>
     </div>
   );

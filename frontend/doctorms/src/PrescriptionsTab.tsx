@@ -87,17 +87,11 @@ export default function PrescriptionsTab({ patientId, user }: Props) {
     <div>
       {/* HEADER */}
       <Card>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center"
-          }}
-        >
-          <h3 style={{ margin: 0 }}>💊 Prescriptions</h3>
+        <div className="card-header">
+          <h3>💊 Prescriptions</h3>
 
           {user.role === "DOCTOR" && (
-            <button onClick={() => setShowForm(true)}>
+            <button className="primary-btn" onClick={() => setShowForm(true)}>
               + Add Prescription
             </button>
           )}
@@ -107,23 +101,24 @@ export default function PrescriptionsTab({ patientId, user }: Props) {
       {/* EMPTY STATE */}
       {prescriptions.length === 0 && (
         <Card>
-          <p style={{ color: "var(--muted)", margin: 0 }}>
-            No prescriptions added yet.
-          </p>
+          <p className="muted-text">No prescriptions added yet.</p>
         </Card>
       )}
 
       {/* LIST */}
       {prescriptions.map(p => (
         <Card key={p.id}>
-          <div style={{ marginBottom: "8px", fontWeight: "bold" }}>
-            Date: {new Date(p.created_at).toLocaleDateString()}
+          <div className="prescription-meta">
+            <span>
+              <b>Date:</b>{" "}
+              {new Date(p.created_at).toLocaleDateString()}
+            </span>
           </div>
 
           <div><b>Doctor:</b> {p.doctor_name}</div>
           <div><b>Diagnosis:</b> {p.diagnosis}</div>
 
-          <div style={{ marginTop: "10px" }}>
+          <div className="medicine-list">
             <b>Medicines:</b>
             <ul>
               {p.medicines.map((m, i) => (
@@ -135,7 +130,7 @@ export default function PrescriptionsTab({ patientId, user }: Props) {
           </div>
 
           {p.notes && (
-            <div style={{ marginTop: "8px" }}>
+            <div className="notes">
               <b>Notes:</b> {p.notes}
             </div>
           )}
@@ -144,22 +139,14 @@ export default function PrescriptionsTab({ patientId, user }: Props) {
 
       {/* MODAL FORM */}
       {showForm && (
-        <Modal
-          title="Add Prescription"
-          onClose={() => setShowForm(false)}
-        >
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "10px"
-            }}
-          >
-            {/* AUTO-FILLED DOCTOR */}
+        <Modal title="Add Prescription" onClose={() => setShowForm(false)}>
+          <div className="form-vertical">
+
+            {/* DOCTOR (AUTO-FILLED) */}
             <input
               value={user.username}
               disabled
-              style={{ background: "#e5e7eb" }}
+              className="input-disabled"
             />
 
             <input
@@ -171,16 +158,9 @@ export default function PrescriptionsTab({ patientId, user }: Props) {
             <h4>Medicines</h4>
 
             {medicines.map((m, i) => (
-              <div
-                key={i}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr 1fr 1fr",
-                  gap: "6px"
-                }}
-              >
+              <div key={i} className="medicine-grid">
                 <input
-                  placeholder="Name"
+                  placeholder="Medicine Name"
                   value={m.name}
                   onChange={e =>
                     updateMedicine(i, "name", e.target.value)
@@ -210,23 +190,26 @@ export default function PrescriptionsTab({ patientId, user }: Props) {
               </div>
             ))}
 
-            <button onClick={addMedicineRow}>+ Add Medicine</button>
+            <button className="btn-outline" onClick={addMedicineRow}>
+              + Add Medicine
+            </button>
 
             <textarea
-              placeholder="Notes"
+              placeholder="Additional Notes"
               value={notes}
               onChange={e => setNotes(e.target.value)}
             />
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "8px"
-              }}
-            >
-              <button onClick={() => setShowForm(false)}>Cancel</button>
-              <button onClick={savePrescription}>Save</button>
+            <div className="form-actions">
+              <button
+                className="btn-outline"
+                onClick={() => setShowForm(false)}
+              >
+                Cancel
+              </button>
+              <button className="primary-btn" onClick={savePrescription}>
+                Save Prescription
+              </button>
             </div>
           </div>
         </Modal>
